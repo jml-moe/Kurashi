@@ -3,70 +3,6 @@ import { View, Text, Image, StyleSheet } from "react-native";
 import { colors } from "../../assets/theme";
 import { Calendar, Tag, CircleDot } from "lucide-react-native";
 
-// Data dummy barang koleksi — mewakili inventaris personal pengguna
-const inventoryItems = [
-  {
-    id: 1,
-    name: "MacBook Air M2",
-    category: "Elektronik",
-    condition: "Baik",
-    origin: "Beli",
-    date: "15 Jan 2024",
-    value: "Rp 18.500.000",
-    status: "Dimiliki",
-    image:
-      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&q=80",
-  },
-  {
-    id: 2,
-    name: "Kamera Canon EOS R50",
-    category: "Elektronik",
-    condition: "Baru",
-    origin: "Hadiah",
-    date: "28 Des 2024",
-    value: "Rp 12.000.000",
-    status: "Dipinjamkan",
-    image:
-      "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&q=80",
-  },
-  {
-    id: 3,
-    name: "Jaket Kulit Vintage",
-    category: "Pakaian",
-    condition: "Perlu Perawatan",
-    origin: "Warisan",
-    date: "10 Jul 2020",
-    value: "Rp 1.200.000",
-    status: "Dimiliki",
-    image:
-      "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&q=80",
-  },
-  {
-    id: 4,
-    name: "Jam Tangan Seiko Presage",
-    category: "Koleksi",
-    condition: "Baik",
-    origin: "Beli",
-    date: "22 Sep 2023",
-    value: "Rp 5.800.000",
-    status: "Dimiliki",
-    image:
-      "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=400&q=80",
-  },
-  {
-    id: 5,
-    name: "Sepatu Nike Air Jordan 1",
-    category: "Pakaian",
-    condition: "Baru",
-    origin: "Beli",
-    date: "05 Nov 2024",
-    value: "Rp 3.200.000",
-    status: "Dijual",
-    image:
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80",
-  },
-];
-
 // Pemetaan warna badge berdasarkan kondisi barang — mengembalikan { solid, faded }
 function getConditionColor(condition) {
   if (condition === "Baru")
@@ -76,8 +12,8 @@ function getConditionColor(condition) {
   return { solid: "rgba(217, 119, 6, 1)", faded: "rgba(217, 119, 6, 0.1)" };
 }
 
-// ItemList — menampilkan seluruh daftar barang koleksi dalam layout vertikal
-export default function ItemList() {
+// ItemList — menerima items dari parent (sudah difilter); hanya bertanggung jawab merender daftar
+export default function ItemList({ items }) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.titleRow}>
@@ -85,7 +21,7 @@ export default function ItemList() {
         <Text style={styles.seeAll}>Lihat semua</Text>
       </View>
       <View style={styles.list}>
-        {inventoryItems.map((item) => (
+        {items.map((item) => (
           <ItemCard key={item.id} item={item} />
         ))}
       </View>

@@ -3,32 +3,39 @@ import { View, Text, StyleSheet } from 'react-native';
 import { colors } from '../../assets/theme';
 import { Archive, HandCoins, ShoppingCart } from 'lucide-react-native';
 
-// Data statis ringkasan status kepemilikan barang
-const statusData = [
-  { label: 'Dimiliki', count: 8, icon: Archive, iconColor: colors.primary() },
-  { label: 'Dipinjamkan', count: 3, icon: HandCoins, iconColor: colors.accent() },
-  { label: 'Dijual', count: 1, icon: ShoppingCart, iconColor: colors.muted() },
-];
+// Memetakan label status ke ikon dan warna — tetap di komponen anak agar parent hanya mengirim { label, count }
+function getIconMetaForLabel(label) {
+  switch (label) {
+    case 'Dimiliki':
+      return { Icon: Archive, iconColor: colors.primary() };
+    case 'Dipinjamkan':
+      return { Icon: HandCoins, iconColor: colors.accent() };
+    case 'Dijual':
+      return { Icon: ShoppingCart, iconColor: colors.muted() };
+    default:
+      return { Icon: Archive, iconColor: colors.muted() };
+  }
+}
 
-// StatusCards — menampilkan tiga kartu ringkasan jumlah barang berdasarkan status kepemilikan
-export default function StatusCards() {
+// StatusCards — menampilkan ringkasan jumlah barang per status; data berasal dari props stats
+export default function StatusCards({ stats }) {
   return (
     <View style={styles.row}>
-      {statusData.map((item) => (
-        <StatusCard key={item.label} item={item} />
+      {stats.map((row) => (
+        <StatusCard key={row.label} label={row.label} count={row.count} />
       ))}
     </View>
   );
 }
 
-// StatusCard — satu kartu status yang menampilkan ikon, jumlah, dan label
-function StatusCard({ item }) {
-  const Icon = item.icon;
+// StatusCard — satu kartu status: ikon diambil dari label via getIconMetaForLabel
+function StatusCard({ label, count }) {
+  const { Icon, iconColor } = getIconMetaForLabel(label);
   return (
     <View style={styles.card}>
-      <Icon size={20} color={item.iconColor} />
-      <Text style={styles.count}>{item.count}</Text>
-      <Text style={styles.label}>{item.label}</Text>
+      <Icon size={20} color={iconColor} />
+      <Text style={styles.count}>{count}</Text>
+      <Text style={styles.label}>{label}</Text>
     </View>
   );
 }

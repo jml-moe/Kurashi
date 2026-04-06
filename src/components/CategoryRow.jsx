@@ -21,8 +21,8 @@ const categories = [
   { name: 'Lainnya', icon: Gem },
 ];
 
-// CategoryRow — baris chip kategori yang bisa di-scroll horizontal untuk memilih filter
-export default function CategoryRow() {
+// CategoryRow — chip kategori; selectedCategory & onSelectCategory dari parent (state di KurashiHome)
+export default function CategoryRow({ selectedCategory, onSelectCategory }) {
   return (
     <View style={styles.wrapper}>
       <Text style={styles.sectionTitle}>Kategori</Text>
@@ -31,29 +31,35 @@ export default function CategoryRow() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {categories.map((cat, index) => (
-          <CategoryChip key={cat.name} cat={cat} isFirst={index === 0} />
+        {categories.map((cat) => (
+          <CategoryChip
+            key={cat.name}
+            cat={cat}
+            isSelected={cat.name === selectedCategory}
+            onSelect={onSelectCategory}
+          />
         ))}
       </ScrollView>
     </View>
   );
 }
 
-// CategoryChip — satu chip kategori; chip pertama ("Semua") diberi gaya aktif sebagai default
-function CategoryChip({ cat, isFirst }) {
+// CategoryChip — satu chip; memanggil onSelect saat ditekan untuk mengubah filter di parent
+function CategoryChip({ cat, isSelected, onSelect }) {
   const Icon = cat.icon;
   return (
     <TouchableOpacity
-      style={[styles.chip, isFirst && styles.chipActive]}
+      style={[styles.chip, isSelected && styles.chipActive]}
       activeOpacity={0.7}
+      onPress={() => onSelect(cat.name)}
     >
       {Icon && (
         <Icon
           size={14}
-          color={isFirst ? colors.white() : colors.primary()}
+          color={isSelected ? colors.white() : colors.primary()}
         />
       )}
-      <Text style={[styles.chipText, isFirst && styles.chipTextActive]}>
+      <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
         {cat.name}
       </Text>
     </TouchableOpacity>

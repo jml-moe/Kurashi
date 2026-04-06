@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -18,9 +18,90 @@ import CategoryRow from '../components/CategoryRow';
 import StatusCards from '../components/StatusCards';
 import ItemList from '../components/ItemList';
 
-// Halaman utama Kurashi — menyusun seluruh section homepage: header, ringkasan status, kategori, dan daftar barang
+// Data awal inventaris — satu sumber untuk filter, statistik, dan daftar
+const INITIAL_ITEMS = [
+  {
+    id: 1,
+    name: 'MacBook Air M2',
+    category: 'Elektronik',
+    condition: 'Baik',
+    origin: 'Beli',
+    date: '15 Jan 2024',
+    value: 'Rp 18.500.000',
+    status: 'Dimiliki',
+    image:
+      'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&q=80',
+  },
+  {
+    id: 2,
+    name: 'Kamera Canon EOS R50',
+    category: 'Elektronik',
+    condition: 'Baru',
+    origin: 'Hadiah',
+    date: '28 Des 2024',
+    value: 'Rp 12.000.000',
+    status: 'Dipinjamkan',
+    image:
+      'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&q=80',
+  },
+  {
+    id: 3,
+    name: 'Jaket Kulit Vintage',
+    category: 'Pakaian',
+    condition: 'Perlu Perawatan',
+    origin: 'Warisan',
+    date: '10 Jul 2020',
+    value: 'Rp 1.200.000',
+    status: 'Dimiliki',
+    image:
+      'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&q=80',
+  },
+  {
+    id: 4,
+    name: 'Jam Tangan Seiko Presage',
+    category: 'Koleksi',
+    condition: 'Baik',
+    origin: 'Beli',
+    date: '22 Sep 2023',
+    value: 'Rp 5.800.000',
+    status: 'Dimiliki',
+    image:
+      'https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=400&q=80',
+  },
+  {
+    id: 5,
+    name: 'Sepatu Nike Air Jordan 1',
+    category: 'Pakaian',
+    condition: 'Baru',
+    origin: 'Beli',
+    date: '05 Nov 2024',
+    value: 'Rp 3.200.000',
+    status: 'Dijual',
+    image:
+      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80',
+  },
+];
+
+// Halaman utama — state filter kategori di sini; data dan ringkasan diteruskan ke anak lewat props
 export default function KurashiHome() {
   const insets = useSafeAreaInsets();
+  const items = INITIAL_ITEMS;
+
+  // State: kategori yang dipilih pengguna untuk memfilter daftar barang
+  const [selectedCategory, setSelectedCategory] = useState('Semua');
+
+  const filteredItems = useMemo(() => {
+    if (selectedCategory === 'Semua') return items;
+    return items.filter((i) => i.category === selectedCategory);
+  }, [items, selectedCategory]);
+
+  const statusStats = useMemo(() => {
+    const order = ['Dimiliki', 'Dipinjamkan', 'Dijual'];
+    return order.map((label) => ({
+      label,
+      count: items.filter((i) => i.status === label).length,
+    }));
+  }, [items]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
@@ -29,22 +110,19 @@ export default function KurashiHome() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 8 }}
       >
-        {/* Header brand dan ikon navigasi */}
         <Header />
-        {/* Sapaan dan ringkasan jumlah koleksi */}
-        <Greeting />
-        {/* Kartu ringkasan status kepemilikan */}
-        <StatusCards />
-        {/* Baris kategori preset (chip horizontal) */}
-        <CategoryRow />
-        {/* Daftar barang koleksi */}
-        <ItemList />
+        <Greeting totalCount={items.length} visibleCount={filteredItems.length} />
+        <StatusCards stats={statusStats} />
+        <CategoryRow
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+        />
+        <ItemList items={filteredItems} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-// Header — menampilkan logo/brand Kurashi beserta ikon pencarian dan notifikasi
 function Header() {
   return (
     <View style={styles.header}>
@@ -64,12 +142,17 @@ function Header() {
   );
 }
 
-// Greeting — sapaan pengguna dan ringkasan jumlah total koleksi barang
-function Greeting() {
+// Greeting — subtitle dari props parent agar jumlah total vs yang ditampilkan selalu sinkron
+function Greeting({ totalCount, visibleCount }) {
+  const sub =
+    visibleCount === totalCount
+      ? `${totalCount} barang tersimpan`
+      : `Menampilkan ${visibleCount} dari ${totalCount} barang`;
+
   return (
     <View style={styles.greeting}>
       <Text style={styles.greetTitle}>Koleksi Saya</Text>
-      <Text style={styles.greetSub}>12 barang tersimpan</Text>
+      <Text style={styles.greetSub}>{sub}</Text>
     </View>
   );
 }
