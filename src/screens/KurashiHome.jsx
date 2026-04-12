@@ -12,82 +12,18 @@ import { colors } from '../../assets/theme';
 import {
   Package,
   Search,
-  Bell,
+  User,
+  Plus,
 } from 'lucide-react-native';
 import CategoryRow from '../components/CategoryRow';
 import StatusCards from '../components/StatusCards';
 import ItemList from '../components/ItemList';
+import INITIAL_ITEMS from '../data/items';
 
-// Data awal inventaris — satu sumber untuk filter, statistik, dan daftar
-const INITIAL_ITEMS = [
-  {
-    id: 1,
-    name: 'MacBook Air M2',
-    category: 'Elektronik',
-    condition: 'Baik',
-    origin: 'Beli',
-    date: '15 Jan 2024',
-    value: 'Rp 18.500.000',
-    status: 'Dimiliki',
-    image:
-      'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&q=80',
-  },
-  {
-    id: 2,
-    name: 'Kamera Canon EOS R50',
-    category: 'Elektronik',
-    condition: 'Baru',
-    origin: 'Hadiah',
-    date: '28 Des 2024',
-    value: 'Rp 12.000.000',
-    status: 'Dipinjamkan',
-    image:
-      'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&q=80',
-  },
-  {
-    id: 3,
-    name: 'Jaket Kulit Vintage',
-    category: 'Pakaian',
-    condition: 'Perlu Perawatan',
-    origin: 'Warisan',
-    date: '10 Jul 2020',
-    value: 'Rp 1.200.000',
-    status: 'Dimiliki',
-    image:
-      'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&q=80',
-  },
-  {
-    id: 4,
-    name: 'Jam Tangan Seiko Presage',
-    category: 'Koleksi',
-    condition: 'Baik',
-    origin: 'Beli',
-    date: '22 Sep 2023',
-    value: 'Rp 5.800.000',
-    status: 'Dimiliki',
-    image:
-      'https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=400&q=80',
-  },
-  {
-    id: 5,
-    name: 'Sepatu Nike Air Jordan 1',
-    category: 'Pakaian',
-    condition: 'Baru',
-    origin: 'Beli',
-    date: '05 Nov 2024',
-    value: 'Rp 3.200.000',
-    status: 'Dijual',
-    image:
-      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80',
-  },
-];
-
-// Halaman utama — state filter kategori di sini; data dan ringkasan diteruskan ke anak lewat props
-export default function KurashiHome() {
+export default function KurashiHome({ navigate }) {
   const insets = useSafeAreaInsets();
   const items = INITIAL_ITEMS;
 
-  // State: kategori yang dipilih pengguna untuk memfilter daftar barang
   const [selectedCategory, setSelectedCategory] = useState('Semua');
 
   const filteredItems = useMemo(() => {
@@ -108,22 +44,33 @@ export default function KurashiHome() {
       <StatusBar barStyle="dark-content" backgroundColor={colors.background()} />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 8 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
       >
-        <Header />
+        <Header navigate={navigate} />
         <Greeting totalCount={items.length} visibleCount={filteredItems.length} />
         <StatusCards stats={statusStats} />
         <CategoryRow
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
         />
-        <ItemList items={filteredItems} />
+        <ItemList
+          items={filteredItems}
+          onPressItem={(item) => navigate('ItemDetail', { item })}
+        />
       </ScrollView>
+
+      <TouchableOpacity
+        style={[styles.fab, { bottom: insets.bottom + 20 }]}
+        activeOpacity={0.8}
+        onPress={() => navigate('AddItem')}
+      >
+        <Plus size={24} color={colors.white()} />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
 
-function Header() {
+function Header({ navigate }) {
   return (
     <View style={styles.header}>
       <View style={styles.brandRow}>
@@ -134,15 +81,17 @@ function Header() {
         <TouchableOpacity style={styles.iconBtn}>
           <Search size={20} color={colors.text()} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.iconBtn}>
-          <Bell size={20} color={colors.text()} />
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={() => navigate('Profile')}
+        >
+          <User size={20} color={colors.text()} />
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
-// Greeting — subtitle dari props parent agar jumlah total vs yang ditampilkan selalu sinkron
 function Greeting({ totalCount, visibleCount }) {
   const sub =
     visibleCount === totalCount
@@ -204,5 +153,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.muted(),
     marginTop: 4,
+  },
+  fab: {
+    position: 'absolute',
+    right: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: colors.primary(),
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: colors.primary(),
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
 });

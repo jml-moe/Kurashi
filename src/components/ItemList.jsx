@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Image, StyleSheet } from "react-native";
+import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native";
 import { colors } from "../../assets/theme";
 import { Calendar, Tag, CircleDot } from "lucide-react-native";
 
@@ -13,7 +13,7 @@ function getConditionColor(condition) {
 }
 
 // ItemList — menerima items dari parent (sudah difilter); hanya bertanggung jawab merender daftar
-export default function ItemList({ items }) {
+export default function ItemList({ items, onPressItem }) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.titleRow}>
@@ -22,17 +22,20 @@ export default function ItemList({ items }) {
       </View>
       <View style={styles.list}>
         {items.map((item) => (
-          <ItemCard key={item.id} item={item} />
+          <ItemCard key={item.id} item={item} onPress={onPressItem} />
         ))}
       </View>
     </View>
   );
 }
 
-// ItemCard — kartu individual barang yang menampilkan gambar, nama, kategori, kondisi, tanggal, dan estimasi nilai
-function ItemCard({ item }) {
+function ItemCard({ item, onPress }) {
   return (
-    <View style={styles.card}>
+    <TouchableOpacity
+      style={styles.card}
+      activeOpacity={0.7}
+      onPress={() => onPress?.(item)}
+    >
       <Image source={{ uri: item.image }} style={styles.cardImage} />
       <View style={styles.cardBody}>
         <View style={styles.cardTop}>
@@ -78,7 +81,7 @@ function ItemCard({ item }) {
           <Text style={styles.cardStatus}>{item.status}</Text>
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
