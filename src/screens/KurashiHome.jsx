@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import {
   View,
   Text,
   ScrollView,
+  Animated,
   StyleSheet,
   StatusBar,
   TouchableOpacity,
@@ -12,42 +13,80 @@ import { colors } from '../../assets/theme';
 import {
   Package,
   Search,
-  Bell,
+  User,
+  Plus,
 } from 'lucide-react-native';
 import CategoryRow from '../components/CategoryRow';
 import StatusCards from '../components/StatusCards';
 import ItemList from '../components/ItemList';
+import INITIAL_ITEMS from '../data/items';
 
-// Halaman utama Kurashi — menyusun seluruh section homepage: header, ringkasan status, kategori, dan daftar barang
-export default function KurashiHome() {
+export default function KurashiHome({ navigation }) {
   const insets = useSafeAreaInsets();
+  const items = INITIAL_ITEMS;
+
+  const [selectedCategory, setSelectedCategory] = useState('Semua');
+
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const diffClampY = Animated.diffClamp(scrollY, 0, 52);
+  const headerY = diffClampY.interpolate({
+    inputRange: [0, 52],
+    outputRange: [0, -52],
+    extrapolate: 'clamp',
+  });
+
+  const filteredItems = useMemo(() => {
+    if (selectedCategory === 'Semua') return items;
+    return items.filter((i) => i.category === selectedCategory);
+  }, [items, selectedCategory]);
+
+  const statusStats = useMemo(() => {
+    const order = ['Dimiliki', 'Dipinjamkan', 'Dijual'];
+    return order.map((label) => ({
+      label,
+      count: items.filter((i) => i.status === label).length,
+    }));
+  }, [items]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background()} />
-      <ScrollView
+      <Header navigation={navigation} headerY={headerY} topInset={insets.top} />
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 8 }}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true },
+        )}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: insets.top + 52, paddingBottom: insets.bottom + 80 }}
       >
-        {/* Header brand dan ikon navigasi */}
-        <Header />
-        {/* Sapaan dan ringkasan jumlah koleksi */}
-        <Greeting />
-        {/* Kartu ringkasan status kepemilikan */}
-        <StatusCards />
-        {/* Baris kategori preset (chip horizontal) */}
-        <CategoryRow />
-        {/* Daftar barang koleksi */}
-        <ItemList />
-      </ScrollView>
+        <Greeting totalCount={items.length} visibleCount={filteredItems.length} />
+        <StatusCards stats={statusStats} />
+        <CategoryRow
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+        />
+        <ItemList
+          items={filteredItems}
+          onPressItem={(item) => navigation.navigate('ItemDetail', { item })}
+        />
+      </Animated.ScrollView>
+
+      <TouchableOpacity
+        style={[styles.fab, { bottom: insets.bottom + 20 }]}
+        activeOpacity={0.8}
+        onPress={() => navigation.navigate('AddItem')}
+      >
+        <Plus size={24} color={colors.white()} />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
 
-// Header — menampilkan logo/brand Kurashi beserta ikon pencarian dan notifikasi
-function Header() {
+function Header({ navigation, headerY, topInset }) {
   return (
-    <View style={styles.header}>
+    <Animated.View style={[styles.header, { paddingTop: topInset + 8, transform: [{ translateY: headerY }] }]}>
       <View style={styles.brandRow}>
         <Package size={22} color={colors.primary()} />
         <Text style={styles.brandText}>Kurashi</Text>
@@ -56,20 +95,27 @@ function Header() {
         <TouchableOpacity style={styles.iconBtn}>
           <Search size={20} color={colors.text()} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.iconBtn}>
-          <Bell size={20} color={colors.text()} />
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={() => navigation.navigate('Profil')}
+        >
+          <User size={20} color={colors.text()} />
         </TouchableOpacity>
       </View>
-    </View>
+      </Animated.View>
   );
 }
 
-// Greeting — sapaan pengguna dan ringkasan jumlah total koleksi barang
-function Greeting() {
+function Greeting({ totalCount, visibleCount }) {
+  const sub =
+    visibleCount === totalCount
+      ? `${totalCount} barang tersimpan`
+      : `Menampilkan ${visibleCount} dari ${totalCount} barang`;
+
   return (
     <View style={styles.greeting}>
       <Text style={styles.greetTitle}>Koleksi Saya</Text>
-      <Text style={styles.greetSub}>12 barang tersimpan</Text>
+      <Text style={styles.greetSub}>{sub}</Text>
     </View>
   );
 }
@@ -84,8 +130,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingTop: 8,
     paddingBottom: 12,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1000,
+    backgroundColor: colors.background(),
   },
   brandRow: {
     flexDirection: 'row',
@@ -121,5 +172,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.muted(),
     marginTop: 4,
+  },
+  fab: {
+    position: 'absolute',
+    right: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: colors.primary(),
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: colors.primary(),
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
 });
