@@ -1,27 +1,13 @@
-import React, { useState } from "react";
-import { ActivityIndicator, View, StyleSheet } from "react-native";
-import { useFonts } from "expo-font";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import { fontType, colors } from "./assets/theme";
-import KurashiHome from "./src/screens/KurashiHome";
-import ItemDetail from "./src/screens/ItemDetail";
-import AddItem from "./src/screens/AddItem";
-import Profile from "./src/screens/Profile";
+import React from 'react';
+import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { useFonts } from 'expo-font';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { fontType, colors } from './assets/theme';
+import Router from './src/navigations/router';
 
 export default function App() {
   const [fontsLoaded] = useFonts(fontType);
-  const [screen, setScreen] = useState("Home");
-  const [selectedItem, setSelectedItem] = useState(null);
-
-  const navigate = (name, params) => {
-    if (params?.item) setSelectedItem(params.item);
-    setScreen(name);
-  };
-
-  const goBack = () => {
-    setSelectedItem(null);
-    setScreen("Home");
-  };
 
   if (!fontsLoaded) {
     return (
@@ -35,12 +21,9 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      {screen === "Home" && <KurashiHome navigate={navigate} />}
-      {screen === "ItemDetail" && (
-        <ItemDetail item={selectedItem} goBack={goBack} />
-      )}
-      {screen === "AddItem" && <AddItem goBack={goBack} />}
-      {screen === "Profile" && <Profile goBack={goBack} />}
+      <NavigationContainer>
+        <Router />
+      </NavigationContainer>
     </SafeAreaProvider>
   );
 }
@@ -48,8 +31,8 @@ export default function App() {
 const styles = StyleSheet.create({
   loading: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.background(),
   },
 });

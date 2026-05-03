@@ -29,7 +29,7 @@ const MENU_ITEMS = [
   { label: 'Keluar', icon: LogOut, danger: true },
 ];
 
-export default function Profile({ goBack }) {
+export default function Profile({ navigation }) {
   const stats = useMemo(() => {
     const totalValue = INITIAL_ITEMS.reduce((sum, item) => {
       const num = parseInt(item.value.replace(/[^0-9]/g, ''), 10);
@@ -60,7 +60,7 @@ export default function Profile({ goBack }) {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={goBack}
+            onPress={() => navigation.goBack()}
             activeOpacity={0.7}
           >
             <ArrowLeft size={20} color={colors.text()} />

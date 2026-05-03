@@ -42,7 +42,8 @@ function getStatusColor(status) {
   }
 }
 
-export default function ItemDetail({ item, goBack }) {
+export default function ItemDetail({ navigation, route }) {
+  const item = route.params.item;
   const insets = useSafeAreaInsets();
   const conditionColor = getConditionColor(item.condition);
   const statusColor = getStatusColor(item.status);
@@ -60,7 +61,7 @@ export default function ItemDetail({ item, goBack }) {
           <View style={[styles.imageOverlay, { paddingTop: insets.top + 8 }]}>
             <TouchableOpacity
               style={styles.backBtn}
-              onPress={goBack}
+              onPress={() => navigation.goBack()}
               activeOpacity={0.7}
             >
               <ArrowLeft size={20} color={colors.white()} />

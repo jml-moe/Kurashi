@@ -36,7 +36,7 @@ const CATEGORIES = [
 const CONDITIONS = ['Baru', 'Baik', 'Perlu Perawatan'];
 const ORIGINS = ['Beli', 'Hadiah', 'Warisan', 'Lainnya'];
 
-export default function AddItem({ goBack }) {
+export default function AddItem({ navigation }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedCondition, setSelectedCondition] = useState(null);
   const [selectedOrigin, setSelectedOrigin] = useState(null);
@@ -52,7 +52,7 @@ export default function AddItem({ goBack }) {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={goBack}
+            onPress={() => navigation.goBack()}
             activeOpacity={0.7}
           >
             <ArrowLeft size={20} color={colors.text()} />
@@ -186,7 +186,7 @@ export default function AddItem({ goBack }) {
 
           <ActionButton
             label="Simpan Barang"
-            onPress={goBack}
+            onPress={() => navigation.goBack()}
             style={styles.submitBtn}
           />
         </ScrollView>

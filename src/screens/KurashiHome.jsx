@@ -20,7 +20,7 @@ import StatusCards from '../components/StatusCards';
 import ItemList from '../components/ItemList';
 import INITIAL_ITEMS from '../data/items';
 
-export default function KurashiHome({ navigate }) {
+export default function KurashiHome({ navigation }) {
   const insets = useSafeAreaInsets();
   const items = INITIAL_ITEMS;
 
@@ -46,7 +46,7 @@ export default function KurashiHome({ navigate }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
       >
-        <Header navigate={navigate} />
+        <Header navigation={navigation} />
         <Greeting totalCount={items.length} visibleCount={filteredItems.length} />
         <StatusCards stats={statusStats} />
         <CategoryRow
@@ -55,14 +55,14 @@ export default function KurashiHome({ navigate }) {
         />
         <ItemList
           items={filteredItems}
-          onPressItem={(item) => navigate('ItemDetail', { item })}
+          onPressItem={(item) => navigation.navigate('ItemDetail', { item })}
         />
       </ScrollView>
 
       <TouchableOpacity
         style={[styles.fab, { bottom: insets.bottom + 20 }]}
         activeOpacity={0.8}
-        onPress={() => navigate('AddItem')}
+        onPress={() => navigation.navigate('AddItem')}
       >
         <Plus size={24} color={colors.white()} />
       </TouchableOpacity>
@@ -70,7 +70,7 @@ export default function KurashiHome({ navigate }) {
   );
 }
 
-function Header({ navigate }) {
+function Header({ navigation }) {
   return (
     <View style={styles.header}>
       <View style={styles.brandRow}>
@@ -83,7 +83,7 @@ function Header({ navigate }) {
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.iconBtn}
-          onPress={() => navigate('Profile')}
+          onPress={() => navigation.navigate('Profil')}
         >
           <User size={20} color={colors.text()} />
         </TouchableOpacity>
