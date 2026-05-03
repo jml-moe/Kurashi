@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import {
   View,
   Text,
   ScrollView,
+  Animated,
   StyleSheet,
   StatusBar,
   TouchableOpacity,
@@ -26,6 +27,14 @@ export default function KurashiHome({ navigation }) {
 
   const [selectedCategory, setSelectedCategory] = useState('Semua');
 
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const diffClampY = Animated.diffClamp(scrollY, 0, 52);
+  const headerY = diffClampY.interpolate({
+    inputRange: [0, 52],
+    outputRange: [0, -52],
+    extrapolate: 'clamp',
+  });
+
   const filteredItems = useMemo(() => {
     if (selectedCategory === 'Semua') return items;
     return items.filter((i) => i.category === selectedCategory);
@@ -40,13 +49,18 @@ export default function KurashiHome({ navigation }) {
   }, [items]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background()} />
-      <ScrollView
+      <Header navigation={navigation} headerY={headerY} topInset={insets.top} />
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true },
+        )}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: insets.top + 52, paddingBottom: insets.bottom + 80 }}
       >
-        <Header navigation={navigation} />
         <Greeting totalCount={items.length} visibleCount={filteredItems.length} />
         <StatusCards stats={statusStats} />
         <CategoryRow
@@ -57,7 +71,7 @@ export default function KurashiHome({ navigation }) {
           items={filteredItems}
           onPressItem={(item) => navigation.navigate('ItemDetail', { item })}
         />
-      </ScrollView>
+      </Animated.ScrollView>
 
       <TouchableOpacity
         style={[styles.fab, { bottom: insets.bottom + 20 }]}
@@ -70,9 +84,9 @@ export default function KurashiHome({ navigation }) {
   );
 }
 
-function Header({ navigation }) {
+function Header({ navigation, headerY, topInset }) {
   return (
-    <View style={styles.header}>
+    <Animated.View style={[styles.header, { paddingTop: topInset + 8, transform: [{ translateY: headerY }] }]}>
       <View style={styles.brandRow}>
         <Package size={22} color={colors.primary()} />
         <Text style={styles.brandText}>Kurashi</Text>
@@ -88,7 +102,7 @@ function Header({ navigation }) {
           <User size={20} color={colors.text()} />
         </TouchableOpacity>
       </View>
-    </View>
+      </Animated.View>
   );
 }
 
@@ -116,8 +130,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingTop: 8,
     paddingBottom: 12,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1000,
+    backgroundColor: colors.background(),
   },
   brandRow: {
     flexDirection: 'row',

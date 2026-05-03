@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   View,
   Text,
   Image,
   ScrollView,
+  Animated,
   StyleSheet,
   StatusBar,
   TouchableOpacity,
@@ -48,17 +49,33 @@ export default function ItemDetail({ navigation, route }) {
   const conditionColor = getConditionColor(item.condition);
   const statusColor = getStatusColor(item.status);
 
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const diffClampY = Animated.diffClamp(scrollY, 0, 52);
+  const headerY = diffClampY.interpolate({
+    inputRange: [0, 52],
+    outputRange: [0, -52],
+  });
+  const bottomBarY = diffClampY.interpolate({
+    inputRange: [0, 52],
+    outputRange: [0, 52],
+  });
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-      <ScrollView
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true },
+        )}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
       >
         {/* Gambar full-width dengan tombol back absolute */}
         <View style={styles.imageWrapper}>
           <Image source={{ uri: item.image }} style={styles.heroImage} />
-          <View style={[styles.imageOverlay, { paddingTop: insets.top + 8 }]}>
+          <Animated.View style={[styles.imageOverlay, { paddingTop: insets.top + 8, transform: [{ translateY: headerY }] }]}>
             <TouchableOpacity
               style={styles.backBtn}
               onPress={() => navigation.goBack()}
@@ -69,7 +86,7 @@ export default function ItemDetail({ navigation, route }) {
             <TouchableOpacity style={styles.backBtn} activeOpacity={0.7}>
               <Heart size={20} color={colors.white()} />
             </TouchableOpacity>
-          </View>
+          </Animated.View>
         </View>
 
         {/* Konten detail */}
@@ -106,25 +123,26 @@ export default function ItemDetail({ navigation, route }) {
             <Text style={styles.valueAmount}>{item.value}</Text>
           </View>
 
-          {/* Tombol aksi */}
-          <View style={styles.actionRow}>
-            <ActionButton
-              label="Edit"
-              variant="outline"
-              icon={Edit3}
-              style={styles.actionBtn}
-              onPress={() => {}}
-            />
-            <ActionButton
-              label="Hapus"
-              variant="outline"
-              icon={Trash2}
-              style={styles.actionBtn}
-              onPress={() => {}}
-            />
-          </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      {/* Tombol aksi — absolute bottom bar, hides on scroll down */}
+      <Animated.View style={[styles.actionRow, { bottom: insets.bottom + 16, transform: [{ translateY: bottomBarY }] }]}>
+        <ActionButton
+          label="Edit"
+          variant="outline"
+          icon={Edit3}
+          style={styles.actionBtn}
+          onPress={() => {}}
+        />
+        <ActionButton
+          label="Hapus"
+          variant="outline"
+          icon={Trash2}
+          style={styles.actionBtn}
+          onPress={() => {}}
+        />
+      </Animated.View>
     </View>
   );
 }
@@ -260,6 +278,11 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: 'row',
     gap: 12,
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    backgroundColor: colors.background(),
+    paddingVertical: 12,
   },
   actionBtn: {
     flex: 1,
