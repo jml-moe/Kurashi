@@ -23,7 +23,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import ActionButton from '../components/ActionButton';
-import { deleteItem } from '../utils/api';
+import { supabase } from '../libs/supabase';
 
 function getConditionColor(condition) {
   if (condition === 'Baru')
@@ -65,10 +65,12 @@ export default function ItemDetail({ navigation, route }) {
           onPress: async () => {
             setDeleting(true);
             try {
-              await deleteItem(item.id);
+              const { error } = await supabase.from('items').delete().eq('id', item.id);
+              if (error) throw error;
               navigation.goBack();
             } catch (e) {
               console.error(e);
+              Alert.alert('Error', 'Gagal menghapus barang.');
               setDeleting(false);
             }
           },

@@ -2,16 +2,30 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../assets/theme';
 import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SplashScreen = () => {
   const navigation = useNavigation();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      navigation.replace('Login');
-    }, 1500);
-    return () => clearTimeout(timer);
+    checkToken();
   }, []);
+
+  const checkToken = async () => {
+    let target = 'Login';
+    try {
+      const userDataJSON = await AsyncStorage.getItem('userData');
+      if (userDataJSON) {
+        const { token, expires } = JSON.parse(userDataJSON);
+        if (token && expires && new Date().getTime() <= expires) {
+          target = 'MainApp';
+        }
+      }
+    } catch (e) {
+      console.error('Error reading token:', e);
+    }
+    setTimeout(() => navigation.replace(target), 1500);
+  };
 
   return (
     <View style={styles.container}>

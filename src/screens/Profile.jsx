@@ -7,6 +7,8 @@ import {
   StatusBar,
   TouchableOpacity,
   ActivityIndicator,
+  Image,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -22,7 +24,9 @@ import {
   LogOut,
   ChevronRight,
 } from 'lucide-react-native';
-import { getItems } from '../utils/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../libs/supabase';
+import { formatDate } from '../utils/formatDate';
 
 const MENU_ITEMS = [
   { label: 'Pengaturan', icon: Settings },
@@ -33,12 +37,22 @@ const MENU_ITEMS = [
 
 export default function Profile({ navigation }) {
   const [items, setItems] = useState([]);
+  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchStats = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
     try {
-      const res = await getItems();
-      setItems(res.data);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: userData } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', user.id)
+          .single();
+        setProfile(userData);
+      }
+      const { data: itemsData } = await supabase.from('items').select('*');
+      setItems(itemsData || []);
     } catch (e) {
       console.error(e);
     } finally {
@@ -46,7 +60,22 @@ export default function Profile({ navigation }) {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { fetchStats(); }, [fetchStats]));
+  useFocusEffect(useCallback(() => { fetchAll(); }, [fetchAll]));
+
+  const handleLogout = () => {
+    Alert.alert('Logout', 'Yakin ingin keluar?', [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Logout',
+        style: 'destructive',
+        onPress: async () => {
+          await supabase.auth.signOut();
+          await AsyncStorage.removeItem('userData');
+          navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        },
+      },
+    ]);
+  };
 
   const stats = useMemo(() => {
     const totalValue = items.reduce((sum, item) => {
@@ -89,11 +118,18 @@ export default function Profile({ navigation }) {
 
         {/* Avatar + nama — center alignment (alignItems: center) */}
         <View style={styles.avatarSection}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>K</Text>
-          </View>
-          <Text style={styles.userName}>Kurashi User</Text>
-          <Text style={styles.userEmail}>user@kurashi.app</Text>
+          {profile?.photo_url ? (
+            <Image source={{ uri: profile.photo_url }} style={styles.avatarImage} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{(profile?.full_name || 'K')[0].toUpperCase()}</Text>
+            </View>
+          )}
+          <Text style={styles.userName}>{profile?.full_name || (loading ? 'Memuat...' : 'Kurashi User')}</Text>
+          <Text style={styles.userEmail}>{profile?.email || ''}</Text>
+          {profile?.created_at && (
+            <Text style={styles.userMemberSince}>Bergabung {formatDate(profile.created_at)}</Text>
+          )}
         </View>
 
         {/* Stats grid — 3 kolom sejajar (flexDirection: row, flex: 1 tiap card) */}
@@ -122,6 +158,7 @@ export default function Profile({ navigation }) {
                   key={menuItem.label}
                   style={[styles.menuRow, !isLast && styles.menuRowBorder]}
                   activeOpacity={0.6}
+                  onPress={menuItem.danger ? handleLogout : undefined}
                 >
                   <View style={styles.menuLeft}>
                     <View
@@ -199,6 +236,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
+  },
+  avatarImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    marginBottom: 8,
+  },
+  userMemberSince: {
+    fontFamily: 'DM-Regular',
+    fontSize: 12,
+    color: colors.muted(),
+    marginTop: 4,
   },
   avatarText: {
     fontFamily: 'Playfair-Bold',

@@ -8,11 +8,14 @@ import {
   ActivityIndicator,
   Keyboard,
   TouchableWithoutFeedback,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../../assets/theme';
 import { Eye, EyeOff } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../libs/supabase';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -26,11 +29,28 @@ const Login = () => {
     setDisabled(!(email.trim() && password.trim()));
   }, [email, password]);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        Alert.alert('Login Gagal', error.message === 'Invalid login credentials'
+          ? 'Email atau password salah.'
+          : error.message);
+        setLoading(false);
+        return;
+      }
+      const currentTime = new Date().getTime();
+      await AsyncStorage.setItem('userData', JSON.stringify({
+        token: data.session.access_token,
+        expires: currentTime + data.session.expires_in * 1000,
+      }));
       navigation.replace('MainApp');
-    }, 1500);
+    } catch (e) {
+      console.error(e);
+      Alert.alert('Error', e.message);
+      setLoading(false);
+    }
   };
 
   return (

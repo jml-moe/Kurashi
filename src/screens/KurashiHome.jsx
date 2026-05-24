@@ -21,7 +21,7 @@ import {
 import CategoryRow from '../components/CategoryRow';
 import StatusCards from '../components/StatusCards';
 import ItemList from '../components/ItemList';
-import { getItems } from '../utils/api';
+import { supabase } from '../libs/supabase';
 
 export default function KurashiHome({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -33,8 +33,12 @@ export default function KurashiHome({ navigation }) {
 
   const fetchItems = useCallback(async () => {
     try {
-      const res = await getItems();
-      setItems(res.data);
+      const { data, error } = await supabase
+        .from('items')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setItems(data || []);
     } catch (e) {
       console.error(e);
     } finally {

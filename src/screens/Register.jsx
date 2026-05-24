@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../../assets/theme';
 import { Eye, EyeOff } from 'lucide-react-native';
+import { supabase } from '../libs/supabase';
 
 const Register = () => {
   const [fullName, setFullName] = useState('');
@@ -33,7 +34,7 @@ const Register = () => {
     setDisabled(!(fullName.trim() && email.trim() && password.trim() && confirmPassword.trim()));
   }, [fullName, email, password, confirmPassword]);
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (password !== confirmPassword) {
       Alert.alert('Error', 'Password dan konfirmasi password tidak cocok.');
       return;
@@ -47,10 +48,27 @@ const Register = () => {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({ email, password });
+      if (signUpError) throw signUpError;
+
+      const { error: insertError } = await supabase.from('users').upsert({
+        id: authData.user.id,
+        full_name: fullName,
+        email,
+        photo_url: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=2680&q=80',
+        created_at: new Date().toISOString(),
+      });
+      if (insertError) throw insertError;
+
+      Alert.alert('Sukses', 'Akun berhasil dibuat. Silakan login.');
       navigation.navigate('Login');
-    }, 1000);
+    } catch (e) {
+      console.error(e);
+      Alert.alert('Error', e.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

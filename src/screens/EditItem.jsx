@@ -11,6 +11,7 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../assets/theme';
@@ -22,9 +23,13 @@ import {
   Star,
   FileText,
   Gem,
+  ImagePlus,
+  X,
 } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import ActionButton from '../components/ActionButton';
-import { getItemById, updateItem } from '../utils/api';
+import { supabase } from '../libs/supabase';
 
 const CATEGORIES = [
   { name: 'Elektronik', icon: Laptop },
@@ -43,7 +48,8 @@ export default function EditItem({ navigation, route }) {
   const { itemId } = route.params;
 
   const [itemData, setItemData] = useState({ name: '', value: '', date: '' });
-  const [imageUrl, setImageUrl] = useState('');
+  const [image, setImage] = useState(null);
+  const [oldImage, setOldImage] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedCondition, setSelectedCondition] = useState(null);
   const [selectedOrigin, setSelectedOrigin] = useState(null);
@@ -54,28 +60,80 @@ export default function EditItem({ navigation, route }) {
   const handleChange = (key, val) => setItemData((prev) => ({ ...prev, [key]: val }));
 
   useEffect(() => {
-    getItemById(itemId)
-      .then((res) => {
-        const d = res.data;
-        setItemData({ name: d.name || '', value: d.value || '', date: d.date || '' });
-        setImageUrl(d.image || '');
-        setSelectedCategory(d.category || null);
-        setSelectedCondition(d.condition || null);
-        setSelectedOrigin(d.origin || null);
-        setSelectedStatus(d.status || null);
-      })
-      .catch((e) => console.error(e))
-      .finally(() => setLoading(false));
+    const fetchItem = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('items')
+          .select('*')
+          .eq('id', itemId)
+          .single();
+        if (error) throw error;
+        setItemData({ name: data.name || '', value: data.value || '', date: data.date || '' });
+        setImage(data.image || null);
+        setOldImage(data.image || null);
+        setSelectedCategory(data.category || null);
+        setSelectedCondition(data.condition || null);
+        setSelectedOrigin(data.origin || null);
+        setSelectedStatus(data.status || null);
+      } catch (e) {
+        console.error(e);
+        Alert.alert('Error', 'Gagal memuat data barang.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchItem();
   }, [itemId]);
+
+  const handleImagePick = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Izin diperlukan', 'Akses galeri dibutuhkan untuk memilih foto.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 1,
+    });
+    if (!result.canceled) {
+      const manipulated = await ImageManipulator.manipulateAsync(
+        result.assets[0].uri,
+        [{ resize: { width: 1920 } }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
+      );
+      setImage(manipulated.uri);
+    }
+  };
 
   const handleUpdate = async () => {
     if (!itemData.name.trim()) {
       Alert.alert('Error', 'Nama barang tidak boleh kosong.');
       return;
     }
+    if (!image) {
+      Alert.alert('Error', 'Foto barang wajib ada.');
+      return;
+    }
     setSaving(true);
     try {
-      await updateItem(itemId, {
+      let publicUrl = oldImage;
+      // Upload image baru hanya jika berubah (URI lokal, bukan URL Supabase lama)
+      if (image !== oldImage) {
+        const ext = image.split('.').pop();
+        const filename = `${Date.now()}.${ext}`;
+        const fileBlob = await fetch(image);
+        const arrayBuffer = await fileBlob.arrayBuffer();
+        const { error: uploadError } = await supabase.storage
+          .from('kurashi')
+          .upload(filename, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
+        if (uploadError) throw uploadError;
+        const { data: { publicUrl: newUrl } } = supabase.storage.from('kurashi').getPublicUrl(filename);
+        publicUrl = newUrl;
+      }
+
+      const { error } = await supabase.from('items').update({
         name: itemData.name,
         category: selectedCategory || '',
         condition: selectedCondition || '',
@@ -83,12 +141,14 @@ export default function EditItem({ navigation, route }) {
         date: itemData.date,
         value: itemData.value,
         status: selectedStatus || '',
-        image: imageUrl,
-      });
+        image: publicUrl,
+      }).eq('id', itemId);
+      if (error) throw error;
+
       navigation.goBack();
     } catch (e) {
       console.error(e);
-      Alert.alert('Error', 'Gagal menyimpan perubahan.');
+      Alert.alert('Error', e.message || 'Gagal menyimpan perubahan.');
     } finally {
       setSaving(false);
     }
@@ -119,18 +179,22 @@ export default function EditItem({ navigation, route }) {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* URL Gambar */}
+          {/* Foto Barang */}
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>URL Gambar</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="https://example.com/image.jpg"
-              placeholderTextColor={colors.muted()}
-              value={imageUrl}
-              onChangeText={setImageUrl}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
+            <Text style={styles.fieldLabel}>Foto Barang</Text>
+            {image ? (
+              <View style={styles.imagePreviewWrap}>
+                <Image source={{ uri: image }} style={styles.imagePreview} />
+                <TouchableOpacity style={styles.imageRemoveBtn} onPress={() => setImage(null)}>
+                  <X size={16} color={colors.white()} />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity style={styles.imagePicker} onPress={handleImagePick} activeOpacity={0.7}>
+                <ImagePlus size={28} color={colors.muted()} />
+                <Text style={styles.imagePickerText}>Pilih dari Galeri</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Nama Barang */}
@@ -310,6 +374,43 @@ const styles = StyleSheet.create({
   optionText: { fontFamily: 'DM-Medium', fontSize: 12, color: colors.text() },
   optionTextActive: { color: colors.primary(), fontFamily: 'DM-SemiBold' },
   submitBtn: { marginTop: 4 },
+  imagePicker: {
+    height: 160,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.border(),
+    backgroundColor: colors.surface(),
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  imagePickerText: {
+    fontFamily: 'DM-Medium',
+    fontSize: 13,
+    color: colors.muted(),
+  },
+  imagePreviewWrap: {
+    position: 'relative',
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  imagePreview: {
+    width: '100%',
+    height: 180,
+    borderRadius: 14,
+  },
+  imageRemoveBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   loadingOverlay: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: 'rgba(0,0,0,0.4)',
