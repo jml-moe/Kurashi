@@ -35,11 +35,16 @@ const CATEGORIES = [
 
 const CONDITIONS = ['Baru', 'Baik', 'Perlu Perawatan'];
 const ORIGINS = ['Beli', 'Hadiah', 'Warisan', 'Lainnya'];
+const STATUSES = ['Dimiliki', 'Dipinjamkan', 'Dijual'];
 
 export default function AddItem({ navigation }) {
+  const [itemData, setItemData] = useState({ name: '', value: '', date: '' });
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedCondition, setSelectedCondition] = useState(null);
   const [selectedOrigin, setSelectedOrigin] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState(null);
+
+  const handleChange = (key, val) => setItemData((prev) => ({ ...prev, [key]: val }));
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
@@ -79,6 +84,8 @@ export default function AddItem({ navigation }) {
               style={styles.textInput}
               placeholder="Contoh: MacBook Air M2"
               placeholderTextColor={colors.muted()}
+              value={itemData.name}
+              onChangeText={(text) => handleChange('name', text)}
             />
           </View>
 
@@ -171,6 +178,8 @@ export default function AddItem({ navigation }) {
               placeholder="Contoh: 5000000"
               placeholderTextColor={colors.muted()}
               keyboardType="numeric"
+              value={itemData.value}
+              onChangeText={(text) => handleChange('value', text)}
             />
           </View>
 
@@ -181,7 +190,29 @@ export default function AddItem({ navigation }) {
               style={styles.textInput}
               placeholder="DD / MM / YYYY"
               placeholderTextColor={colors.muted()}
+              value={itemData.date}
+              onChangeText={(text) => handleChange('date', text)}
             />
+          </View>
+
+          {/* Status */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Status</Text>
+            <View style={styles.chipWrap}>
+              {STATUSES.map((s) => {
+                const isActive = selectedStatus === s;
+                return (
+                  <TouchableOpacity
+                    key={s}
+                    style={[styles.chip, isActive && styles.chipActive]}
+                    onPress={() => setSelectedStatus(s)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.chipText, isActive && styles.chipTextActive]}>{s}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
 
           <ActionButton

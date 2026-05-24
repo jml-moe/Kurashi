@@ -1,5 +1,5 @@
 import React from 'react';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createStackNavigator, TransitionPresets } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Home, PlusCircle, User } from 'lucide-react-native';
 import { colors } from '../../assets/theme';
@@ -8,20 +8,30 @@ import KurashiHome from '../screens/KurashiHome';
 import ItemDetail from '../screens/ItemDetail';
 import AddItem from '../screens/AddItem';
 import Profile from '../screens/Profile';
+import SplashScreen from '../screens/SplashScreen';
+import Login from '../screens/Login';
+import Register from '../screens/Register';
+import Search from '../screens/Search';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
+
+const slideOptions = {
+  headerShown: false,
+  ...TransitionPresets.SlideFromRightIOS,
+};
 
 function HomeStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="KurashiHome" component={KurashiHome} />
       <Stack.Screen name="ItemDetail" component={ItemDetail} />
+      <Stack.Screen name="SearchPage" component={Search} options={slideOptions} />
     </Stack.Navigator>
   );
 }
 
-export default function Router() {
+function MainApp() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -46,5 +56,16 @@ export default function Router() {
       <Tab.Screen name="AddItem" component={AddItem} options={{ tabBarLabel: 'Tambah' }} />
       <Tab.Screen name="Profil" component={Profile} options={{ tabBarLabel: 'Profil' }} />
     </Tab.Navigator>
+  );
+}
+
+export default function Router() {
+  return (
+    <Stack.Navigator initialRouteName="SplashScreen" screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="SplashScreen" component={SplashScreen} options={slideOptions} />
+      <Stack.Screen name="Login" component={Login} options={slideOptions} />
+      <Stack.Screen name="Register" component={Register} options={slideOptions} />
+      <Stack.Screen name="MainApp" component={MainApp} options={{ headerShown: false }} />
+    </Stack.Navigator>
   );
 }

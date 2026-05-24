@@ -92,7 +92,7 @@ function Header({ navigation, headerY, topInset }) {
         <Text style={styles.brandText}>Kurashi</Text>
       </View>
       <View style={styles.headerIcons}>
-        <TouchableOpacity style={styles.iconBtn}>
+        <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('SearchPage')}>
           <Search size={20} color={colors.text()} />
         </TouchableOpacity>
         <TouchableOpacity
