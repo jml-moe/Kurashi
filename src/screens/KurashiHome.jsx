@@ -1,14 +1,16 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState, useRef, useCallback } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   Animated,
   StyleSheet,
   StatusBar,
   TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../../assets/theme';
 import {
   Package,
@@ -19,13 +21,33 @@ import {
 import CategoryRow from '../components/CategoryRow';
 import StatusCards from '../components/StatusCards';
 import ItemList from '../components/ItemList';
-import INITIAL_ITEMS from '../data/items';
+import { getItems } from '../utils/api';
 
 export default function KurashiHome({ navigation }) {
   const insets = useSafeAreaInsets();
-  const items = INITIAL_ITEMS;
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState('Semua');
+
+  const fetchItems = useCallback(async () => {
+    try {
+      const res = await getItems();
+      setItems(res.data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => { fetchItems(); }, [fetchItems]));
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchItems().finally(() => setRefreshing(false));
+  }, [fetchItems]);
 
   const scrollY = useRef(new Animated.Value(0)).current;
   const diffClampY = Animated.diffClamp(scrollY, 0, 52);
@@ -60,17 +82,26 @@ export default function KurashiHome({ navigation }) {
         )}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: insets.top + 52, paddingBottom: insets.bottom + 80 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary()]} />}
       >
-        <Greeting totalCount={items.length} visibleCount={filteredItems.length} />
-        <StatusCards stats={statusStats} />
-        <CategoryRow
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-        />
-        <ItemList
-          items={filteredItems}
-          onPressItem={(item) => navigation.navigate('ItemDetail', { item })}
-        />
+        {loading ? (
+          <View style={{ paddingTop: 60, alignItems: 'center' }}>
+            <ActivityIndicator size="large" color={colors.primary()} />
+          </View>
+        ) : (
+          <>
+            <Greeting totalCount={items.length} visibleCount={filteredItems.length} />
+            <StatusCards stats={statusStats} />
+            <CategoryRow
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+            />
+            <ItemList
+              items={filteredItems}
+              onPressItem={(item) => navigation.navigate('ItemDetail', { item })}
+            />
+          </>
+        )}
       </Animated.ScrollView>
 
       <TouchableOpacity

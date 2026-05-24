@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,8 +6,10 @@ import {
   StyleSheet,
   StatusBar,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../../assets/theme';
 import {
   ArrowLeft,
@@ -20,7 +22,7 @@ import {
   LogOut,
   ChevronRight,
 } from 'lucide-react-native';
-import INITIAL_ITEMS from '../data/items';
+import { getItems } from '../utils/api';
 
 const MENU_ITEMS = [
   { label: 'Pengaturan', icon: Settings },
@@ -30,24 +32,40 @@ const MENU_ITEMS = [
 ];
 
 export default function Profile({ navigation }) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const res = await getItems();
+      setItems(res.data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => { fetchStats(); }, [fetchStats]));
+
   const stats = useMemo(() => {
-    const totalValue = INITIAL_ITEMS.reduce((sum, item) => {
-      const num = parseInt(item.value.replace(/[^0-9]/g, ''), 10);
+    const totalValue = items.reduce((sum, item) => {
+      const num = parseInt((item.value || '').replace(/[^0-9]/g, ''), 10);
       return sum + (isNaN(num) ? 0 : num);
     }, 0);
 
-    const categories = new Set(INITIAL_ITEMS.map((i) => i.category));
+    const categories = new Set(items.map((i) => i.category).filter(Boolean));
 
     return [
-      { label: 'Total Barang', value: INITIAL_ITEMS.length, icon: Package },
-      { label: 'Kategori', value: categories.size, icon: Layers },
+      { label: 'Total Barang', value: loading ? '...' : items.length, icon: Package },
+      { label: 'Kategori', value: loading ? '...' : categories.size, icon: Layers },
       {
         label: 'Total Nilai',
-        value: `${(totalValue / 1_000_000).toFixed(1)} jt`,
+        value: loading ? '...' : `${(totalValue / 1_000_000).toFixed(1)} jt`,
         icon: Wallet,
       },
     ];
-  }, []);
+  }, [items, loading]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>

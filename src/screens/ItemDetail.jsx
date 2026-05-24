@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   StyleSheet,
   StatusBar,
   TouchableOpacity,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../assets/theme';
@@ -21,6 +23,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import ActionButton from '../components/ActionButton';
+import { deleteItem } from '../utils/api';
 
 function getConditionColor(condition) {
   if (condition === 'Baru')
@@ -48,6 +51,31 @@ export default function ItemDetail({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const conditionColor = getConditionColor(item.condition);
   const statusColor = getStatusColor(item.status);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Hapus Barang',
+      `Yakin ingin menghapus "${item.name}"?`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await deleteItem(item.id);
+              navigation.goBack();
+            } catch (e) {
+              console.error(e);
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   const scrollY = useRef(new Animated.Value(0)).current;
   const diffClampY = Animated.diffClamp(scrollY, 0, 52);
@@ -133,16 +161,22 @@ export default function ItemDetail({ navigation, route }) {
           variant="outline"
           icon={Edit3}
           style={styles.actionBtn}
-          onPress={() => {}}
+          onPress={() => navigation.navigate('EditItem', { itemId: item.id })}
         />
         <ActionButton
           label="Hapus"
           variant="outline"
           icon={Trash2}
           style={styles.actionBtn}
-          onPress={() => {}}
+          onPress={handleDelete}
         />
       </Animated.View>
+
+      {deleting && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color={colors.primary()} />
+        </View>
+      )}
     </View>
   );
 }
@@ -286,5 +320,12 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     flex: 1,
+  },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

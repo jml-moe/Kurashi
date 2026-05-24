@@ -9,12 +9,13 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../assets/theme';
 import {
   ArrowLeft,
-  Camera,
   Laptop,
   BookOpen,
   Shirt,
@@ -23,6 +24,7 @@ import {
   Gem,
 } from 'lucide-react-native';
 import ActionButton from '../components/ActionButton';
+import { createItem } from '../utils/api';
 
 const CATEGORIES = [
   { name: 'Elektronik', icon: Laptop },
@@ -39,12 +41,40 @@ const STATUSES = ['Dimiliki', 'Dipinjamkan', 'Dijual'];
 
 export default function AddItem({ navigation }) {
   const [itemData, setItemData] = useState({ name: '', value: '', date: '' });
+  const [imageUrl, setImageUrl] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [selectedCondition, setSelectedCondition] = useState(null);
   const [selectedOrigin, setSelectedOrigin] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (key, val) => setItemData((prev) => ({ ...prev, [key]: val }));
+
+  const handleSubmit = async () => {
+    if (!itemData.name.trim()) {
+      Alert.alert('Error', 'Nama barang tidak boleh kosong.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await createItem({
+        name: itemData.name,
+        category: selectedCategory || '',
+        condition: selectedCondition || '',
+        origin: selectedOrigin || '',
+        date: itemData.date,
+        value: itemData.value,
+        status: selectedStatus || '',
+        image: imageUrl,
+      });
+      navigation.goBack();
+    } catch (e) {
+      console.error(e);
+      Alert.alert('Error', 'Gagal menyimpan barang.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
@@ -71,11 +101,19 @@ export default function AddItem({ navigation }) {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Upload foto — center alignment */}
-          <TouchableOpacity style={styles.photoUpload} activeOpacity={0.7}>
-            <Camera size={28} color={colors.muted()} />
-            <Text style={styles.photoText}>Tambah Foto</Text>
-          </TouchableOpacity>
+          {/* URL Gambar */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>URL Gambar</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="https://example.com/image.jpg"
+              placeholderTextColor={colors.muted()}
+              value={imageUrl}
+              onChangeText={setImageUrl}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
 
           {/* Input nama barang */}
           <View style={styles.fieldGroup}>
@@ -217,11 +255,17 @@ export default function AddItem({ navigation }) {
 
           <ActionButton
             label="Simpan Barang"
-            onPress={() => navigation.goBack()}
+            onPress={handleSubmit}
             style={styles.submitBtn}
           />
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {loading && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color={colors.primary()} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -359,5 +403,12 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     marginTop: 4,
+  },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

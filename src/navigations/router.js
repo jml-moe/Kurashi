@@ -12,6 +12,7 @@ import SplashScreen from '../screens/SplashScreen';
 import Login from '../screens/Login';
 import Register from '../screens/Register';
 import Search from '../screens/Search';
+import EditItem from '../screens/EditItem';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -27,6 +28,7 @@ function HomeStack() {
       <Stack.Screen name="KurashiHome" component={KurashiHome} />
       <Stack.Screen name="ItemDetail" component={ItemDetail} />
       <Stack.Screen name="SearchPage" component={Search} options={slideOptions} />
+      <Stack.Screen name="EditItem" component={EditItem} options={slideOptions} />
     </Stack.Navigator>
   );
 }
